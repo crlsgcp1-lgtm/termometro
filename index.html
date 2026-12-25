@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Termômetro do casal</title>
+<meta name="claude:search" content="Teste de um termômetro de casal: cada pessoa marca de 0 a 5 a animação para a noite e escolhe quem começa. Fundo preto, um bloco vermelho e um roxo com chamas.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#eee;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:420px;margin:auto;padding:20px 16px}
+section{--c:#ff5a60;--c2:#ff8a80;margin-bottom:34px}
+#dj{--c:#5a2cf5;--c2:#8057ff}
+h2{font-size:17px;margin:0 4px 10px;display:flex;justify-content:space-between}
+.card{display:flex;gap:12px;align-items:center;background:#fbfbfb;border-radius:28px;padding:12px 22px;height:96px}
+.fogo{width:52px;height:62px;flex:none;display:grid;place-items:end center}
+.fogo svg{width:52px;height:62px;transform-origin:bottom;transition:.25s}
+input{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:44px;background:none;margin:0}
+input::-webkit-slider-runnable-track{height:14px;border-radius:9px;background:linear-gradient(90deg,var(--c) var(--p),#d8d8d8 var(--p))}
+input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-8px;border-radius:50%;background:#fff;border:6px solid var(--c);box-shadow:0 2px 6px #0005}
+input::-moz-range-track{height:14px;border-radius:9px;background:linear-gradient(90deg,var(--c) var(--p),#d8d8d8 var(--p))}
+input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:6px solid var(--c)}
+.quem{display:flex;margin-top:18px;padding:4px;border-radius:40px;background:#1a1a1a;border:2px solid #444}
+button{font:600 17px inherit;font-family:inherit;border:0;border-radius:30px;padding:16px 8px;background:none;color:#eee;cursor:pointer}
+.quem button{flex:1}
+button[aria-pressed=true]{background:radial-gradient(var(--c),var(--c2));box-shadow:0 0 22px var(--c);color:#fff}
+.convite{margin-top:16px;padding:16px;border-radius:22px;border:2px solid var(--c);text-align:center}
+.convite p{margin:0 0 12px}
+.convite button{background:#262626;padding:12px 18px;margin:3px}
+.convite .sim{background:var(--c)}
+#aviso{text-align:center;font-weight:700;font-size:19px;min-height:24px;margin:0 0 24px}
+#aviso.hoje{padding:18px;border-radius:24px;background:linear-gradient(90deg,#ff5a60,#5a2cf5);animation:pulsa 1.2s infinite alternate}
+@keyframes pulsa{to{box-shadow:0 0 34px #b43cc0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+button.fogo{padding:0;border-radius:12px;position:relative}
+
+#sair{display:block;margin:auto;color:#999;font-size:14px}
+#login{display:grid;gap:12px;padding-top:60px;text-align:center}
+#login input{height:50px;border-radius:16px;border:2px solid #444;background:#1a1a1a;color:#fff;padding:0 16px;font-size:17px;flex:none;-webkit-appearance:none}
+#login button{background:#ff5a60}
+input:disabled{opacity:1}
+.quem button:disabled{cursor:default}
+div.fogo{position:relative}
+.fogo[data-i]::after{content:attr(data-i);position:absolute;top:-4px;right:-6px;font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<form id="login">
+<h1>🔥 Nós dois</h1>
+<input id="nome" placeholder="Nome (carlos ou djulya)" autocapitalize="none" autocomplete="username" required>
+<input id="senha" type="password" placeholder="Senha" autocomplete="current-password" required>
+<button>Entrar</button>
+<p id="erro" role="alert"></p>
+</form>
+<div id="app" hidden><div id="aviso" aria-live="polite"></div><div id="blocos"></div><button id="sair">Sair</button></div>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getDatabase,ref,onValue,set} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBPxlANex-xA_C-oASNi6HWOkkjGsLZ_Lw",
+  authDomain: "termometrocasal.firebaseapp.com",
+  databaseURL: "https://termometrocasal-default-rtdb.firebaseio.com",
+  projectId: "termometrocasal",
+  storageBucket: "termometrocasal.firebasestorage.app",
+  messagingSenderId: "929322672877",
+  appId: "1:929322672877:web:cf9df45e3a8b44722f22e4",
+  measurementId: "G-LV2W9J5469"
+};
+// ▲▲▲ só isso ▲▲▲
+
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
+const P={ca:{nome:'Carlos',adj:'animado',pron:'Ele',cores:['#ff4a3d','#ff9a70']},dj:{nome:'Djulya',adj:'animada',pron:'Ela',cores:['#5a12e0','#a246ff']}};
+const $=s=>document.querySelector(s);
+const hoje=()=>new Date(Date.now()-6*36e5).toLocaleDateString('sv');
+const limpo=()=>({dia:hoje(),n:0,q:'',r:'',m:0,mt:0,s:'',sk:0});
+const ler=v=>v&&v.dia===hoje()?{...limpo(),...v}:limpo();
+let eu,outro,bruto={},parar;
+
+$('#login').onsubmit=async e=>{e.preventDefault();$('#erro').textContent='';
+ try{await signInWithEmailAndPassword(auth,$('#nome').value.trim().toLowerCase()+'@nosdois.app',$('#senha').value)}
+ catch(x){$('#erro').textContent='Não entrou. Confira nome, senha e internet.'}};
+
+onAuthStateChanged(auth,u=>{
+ if(parar)parar();parar=null;bruto={};
+ $('#app').hidden=true;$('#login').hidden=!!u;
+ if(!u)return;
+ eu=u.email.startsWith('carlos@')?'ca':'dj';outro=eu==='ca'?'dj':'ca';
+ monta();
+ parar=onValue(ref(db,'casal'),s=>{bruto=s.val()||{};$('#app').hidden=false;desenha()},
+  ()=>{$('#login').hidden=false;$('#erro').textContent='Sem permissão. Confira as regras do banco.'});
+});
+
+function monta(){
+$('#blocos').innerHTML=[eu,outro].map(id=>{const p=P[id],meu=id===eu,tag=meu&&id==='ca'?'button':'div';
+return `<section id="${id}"><h2>${p.nome}<span></span></h2>
+<div class="card"><${tag} class="fogo" ${tag==='button'?'data-m aria-label="Botão secreto"':''}><svg viewBox="0 0 52 62" aria-hidden="true"><path fill="${p.cores[0]}" d="M27 1C31 14 49 23 49 40a23 21 0 0 1-46 0C3 29 9 24 11 17c3 4 5 7 8 8C18 15 24 10 27 1Z"/><path fill="${p.cores[1]}" d="M26 25c3 10 13 14 13 24a13 11 0 0 1-26 0c0-9 10-13 13-24Z"/><ellipse fill="#fff" cx="26" cy="52" rx="6" ry="7"/></svg></${tag}>
+<input type="range" min="0" max="5" step="1" aria-label="Nível de ${p.nome}" ${meu?'':'disabled'}></div>
+<div class="quem"><button data-q="eu" ${meu?'':'disabled'}>${meu?'Eu começo':p.pron+' começa'}</button><button data-q="voce" ${meu?'':'disabled'}>${meu?'Você começa':'Você começa'}</button></div><div class="extra"></div></section>`}).join('');
+}
+
+const cartao=(t,botoes)=>`<div class="convite"><p><b>${t}</b></p>${botoes}</div>`;
+
+function desenha(){
+ if(!eu||!$('#'+eu))return;
+ const S={ca:ler(bruto.ca),dj:ler(bruto.dj)},a=S[eu],b=S[outro],o=P[outro];
+ for(const id of ['ca','dj']){
+  const d=S[id],el=$('#'+id),n=Math.min(5,Math.max(0,Number(d.n)||0)),inp=el.querySelector('input'),f=el.querySelector('svg');
+  inp.value=n;inp.style.setProperty('--p',n*20+'%');
+  el.querySelector('h2 span').textContent=n+' de 5';
+  f.style.transform=`scale(${.6+n*.08})`;
+  f.style.filter=n?`drop-shadow(0 0 ${n*2}px ${P[id].cores[0]})`:'grayscale(1) opacity(.45)';
+  el.querySelectorAll('[data-q]').forEach(x=>x.setAttribute('aria-pressed',d.q===x.dataset.q));
+ }
+ const fogo=$('#ca .fogo'),icone=['','✋','👄'][S.ca.m]||'';
+ if(eu==='ca'&&icone)fogo.dataset.i=icone;else delete fogo.dataset.i;
+
+ let h='';
+ const c=S.ca,d=S.dj;
+ if(c.m){
+  const resp=d.sk===c.mt?d.s:'';
+  if(eu==='dj'){
+   const t=c.m===2?'Carlos quer um carinho com a boca 👄':'Carlos precisa de uma mãozinha ✋';
+   h=resp?cartao(resp==='sim'?'Você topou! 🔥':'Você deixou pra próxima 💜','<button data-s="">Mudar resposta</button>')
+    :cartao(t,`<button class="sim" data-s="sim">${icone} Topo</button><button data-s="nao">💜 Hoje não</button>`);
+  }else h=cartao(resp==='sim'?`Djulya topou! ${icone}🔥`:resp==='nao'?'Hoje não, fica pra próxima 💜':'Mensagem enviada, esperando a Djulya...','');
+ }else if(a.n<=1&&b.n>=4){
+  h=a.r?cartao(a.r==='sim'?'Você topou! ✋🔥':'Você deixou pra próxima 💜','<button data-r="">Mudar resposta</button>')
+   :cartao(`${o.nome} tá ${o.adj}. Topa dar uma mãozinha? 😏`,'<button class="sim" data-r="sim">✋ Topo</button><button data-r="nao">💜 Hoje não</button>');
+ }else if(b.n<=1&&a.n>=4&&b.r){
+  h=cartao(b.r==='sim'?`${o.nome} topou! ✋🔥`:'Hoje não, fica pra próxima 💜','');
+ }
+ $('#'+eu+' .extra').innerHTML=h;
+
+ const tem=c.n>=4&&d.n>=4,av=$('#aviso');
+ let t=tem?'🔥 Hoje tem! 🔥':'';
+ if(c.q&&c.q===d.q)t+=(t?'\n':'')+(c.q==='eu'?'Os dois querem começar. Par ou ímpar? 😂':'Um esperando o outro... alguém toma a iniciativa! 😂');
+ av.className=tem?'hoje':'';av.style.whiteSpace='pre-line';av.textContent=t;
+}
+
+function salva(mudanca){
+ const novo={...ler(bruto[eu]),...mudanca};
+ set(ref(db,'casal/'+eu),novo).catch(()=>alert('Não salvou. Confira a internet.'));
+}
+
+$('#blocos').addEventListener('input',e=>e.target.style.setProperty('--p',e.target.value*20+'%'));
+$('#blocos').addEventListener('change',e=>salva({n:Number(e.target.value)}));
+$('#blocos').addEventListener('click',e=>{
+ const x=e.target.closest('button');if(!x||x.disabled)return;
+ const k=x.dataset;
+ if('m' in k)salva({m:(ler(bruto.ca).m+1)%3,mt:Date.now()});
+ else if('q' in k)salva({q:k.q});
+ else if('r' in k)salva({r:k.r});
+ else if('s' in k)salva({s:k.s,sk:ler(bruto.ca).mt});
+});
+$('#sair').onclick=()=>signOut(auth);
+setInterval(desenha,60000);
+document.addEventListener('visibilitychange',desenha);
+</script>
+</body>
+</html>
