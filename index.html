@@ -130,7 +130,7 @@ function desenha(){
    h=resp?cartao(resp==='sim'?'Você topou! 🔥':'Você deixou pra próxima 💜','<button data-s="">Mudar resposta</button>')
     :cartao(t,`<button class="sim" data-s="sim">${icone} Topo</button><button data-s="nao">💜 Hoje não</button>`);
   }else h=cartao(resp==='sim'?`Djulya topou! ${icone}🔥`:resp==='nao'?'Hoje não, fica pra próxima 💜':'Mensagem enviada, esperando a Djulya...','');
- }else if(a.n<=1&&b.n>=4){
+ }else if(eu==='ca'&&a.n<=1&&b.n>=4){
   h=a.r?cartao(a.r==='sim'?'Você topou! ✋🔥':'Você deixou pra próxima 💜','<button data-r="">Mudar resposta</button>')
    :cartao(`${o.nome} tá ${o.adj}. Topa dar uma mãozinha? 😏`,'<button class="sim" data-r="sim">✋ Topo</button><button data-r="nao">💜 Hoje não</button>');
  }else if(b.n<=1&&a.n>=4&&b.r){
